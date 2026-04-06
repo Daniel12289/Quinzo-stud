@@ -1,0 +1,658 @@
+.<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>QUINZO study Pro |master Edition</title>
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Montserrat:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #d4af37;
+  --primary-light: #f4e4ba;
+  --secondary: #8b6f47;
+  --accent: #c9a961;
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --surface-light: #1a1a1a;
+  --text: #f5f5f0;
+  --text-muted: #8a8a8a;
+  --text-gold: #d4af37;
+  --radius: 4px;
+  --radius-lg: 12px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Montserrat', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+  position: relative;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+
+h1, h2, h3, .serif { font-family: 'Cormorant Garamond', serif; font-weight: 300; letter-spacing: 0.02em; }
+
+/* Loading Screen */
+.loading-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+.loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.loading-logo { font-family: 'Cormorant Garamond', serif; font-size: 2.5rem; color: var(--primary); margin-bottom: 30px; animation: fadeIn 1s ease forwards; text-align: center; }
+.loading-bar-container { width: 150px; height: 2px; background: rgba(212,175,55,0.2); position: relative; overflow: hidden; }
+.loading-bar { position: absolute; width: 0%; height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary-light)); animation: loadingProgress 2.5s ease-in-out forwards; }
+.loading-text { margin-top: 15px; font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--text-muted); animation: fadeIn 1s ease 0.5s forwards; }
+@keyframes loadingProgress { 0% { width: 0%; } 50% { width: 70%; } 100% { width: 100%; } }
+@keyframes fadeIn { to { opacity: 1; } }
+/* Auth Screens */
+.auth-screen { min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; background: radial-gradient(ellipse at 30% 20%, rgba(212,175,55,0.1) 0%, transparent 60%), linear-gradient(180deg, #0a0a0a 0%, #111111 100%); }
+.auth-card { background: var(--surface); border: 1px solid rgba(212,175,55,0.2); border-radius: 8px; padding: 40px 30px; max-width: 400px; width: 100%; text-align: center; backdrop-filter: blur(10px); animation: fadeInUp 0.8s ease; }
+.auth-title { font-size: 2rem; color: var(--primary); margin-bottom: 20px; font-family: 'Cormorant Garamond', serif; }
+.auth-input { width: 100%; padding: 14px; background: var(--surface-light); border: 1px solid rgba(212,175,55,0.3); color: var(--text); font-size: 1rem; margin-bottom: 20px; border-radius: var(--radius); outline: none; }
+.auth-input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(212,175,55,0.2); }
+.auth-btn { width: 100%; padding: 12px; background: var(--primary); border: none; color: var(--bg); font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; border-radius: var(--radius); transition: all 0.3s; }
+.auth-btn:hover { background: var(--primary-light); transform: translateY(-2px); }
+.auth-link { color: var(--primary); background: none; border: none; font-size: 0.8rem; cursor: pointer; margin-top: 15px; display: inline-block; }
+.error-msg { color: var(--error); font-size: 0.8rem; margin-bottom: 15px; }
+.success-msg { color: var(--success); font-size: 0.8rem; margin-bottom: 15px; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Welcome Page */
+.welcome-page {
+  min-height: 100vh;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  animation: welcomeFadeIn 1s ease 2.5s forwards;
+}
+@keyframes welcomeFadeIn { to { opacity: 1; } }
+.welcome-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 30% 20%, rgba(212,175,55,0.15) 0%, transparent 50%), radial-gradient(ellipse at 70% 80%, rgba(139,111,71,0.1) 0%, transparent 50%), linear-gradient(180deg, #0a0a0a 0%, #111111 100%);
+  z-index: -2;
+}
+.welcome-grid {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(212,175,55,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(212,175,55,0.03) 1px, transparent 1px);
+  background-size: 50px 50px;
+  z-index: -1;
+  animation: gridMove 20s linear infinite;
+}
+@keyframes gridMove { 0% { transform: translate(0, 0); } 100% { transform: translate(50px, 50px); } }
+.welcome-content { text-align: center; max-width: 800px; padding: 0 20px; animation: fadeInUp 1.2s ease-out 3s both; }
+.welcome-subtitle { color: var(--primary); font-size: 0.8rem; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 15px; }
+.welcome-title { font-size: clamp(2rem, 6vw, 4rem); font-weight: 300; background: linear-gradient(135deg, #fff 0%, var(--primary-light) 50%, var(--primary) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; }
+.welcome-desc { color: var(--text-muted); font-size: 1rem; max-width: 500px; margin: 0 auto 40px; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+.cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 32px;
+  background: transparent;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.4s ease;
+  position: relative;
+  overflow: hidden;
+}
+.cta-btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: var(--primary); transition: left 0.4s ease; z-index: -1; }
+.cta-btn:hover { color: var(--bg); }
+.cta-btn:hover::before { left: 0; }
+.cta-btn svg { width: 18px; height: 18px; transition: transform 0.3s ease; }
+.cta-btn:hover svg { transform: translateX(5px); }
+.floating-orb { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.3; animation: float 8s ease-in-out infinite; }
+.orb-1 { width: 200px; height: 200px; background: var(--primary); top: 10%; left: 5%; }
+.orb-2 { width: 150px; height: 150px; background: var(--secondary); bottom: 15%; right: 5%; animation-delay: 2s; }
+@keyframes float { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(20px, -20px) scale(1.1); } }
+.scroll-indicator { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; animation: fadeInUp 1s ease-out 3.5s forwards; }
+.scroll-text { font-size: 0.65rem; letter-spacing: 0.2em; color: var(--text-muted); }
+.scroll-line { width: 1px; height: 40px; background: linear-gradient(to bottom, var(--primary), transparent); animation: scrollPulse 2s ease-in-out infinite; }
+@keyframes scrollPulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+/* Navigation */
+.nav { position: fixed; top: 0; left: 0; right: 0; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 1000; background: linear-gradient(to bottom, rgba(10,10,10,0.95) 0%, transparent 100%); backdrop-filter: blur(10px); transition: all 0.4s ease; opacity: 0; transform: translateY(-20px); }
+.nav.visible { opacity: 1; transform: translateY(0); }
+.nav.scrolled { background: rgba(10,10,10,0.98); padding: 12px 20px; box-shadow: 0 2px 20px rgba(212,175,55,0.1); }
+.logo { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 600; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+.logo::before { content: '◆'; font-size: 0.7rem; }
+.nav-links { display: flex; gap: 20px; list-style: none; }
+.nav-links a { color: var(--text-muted); text-decoration: none; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: all 0.3s ease; position: relative; }
+.nav-links a::after { content: ''; position: absolute; bottom: -5px; left: 0; width: 0; height: 1px; background: var(--primary); transition: width 0.3s ease; }
+.nav-links a:hover, .nav-links a.active { color: var(--primary); }
+.nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+
+.pages-container { display: none; width: 100vw; max-width: 100vw; overflow-x: hidden; }
+.pages-container.active { display: block; animation: pageFadeIn 0.8s ease; }
+@keyframes pageFadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.page { display: none; min-height: 100vh; padding-top: 70px; overflow-x: hidden; }
+.page.active { display: block; animation: slideIn 0.6s ease; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+.page-header { text-align: center; padding: 30px 20px; position: relative; }
+.page-header::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 80px; height: 1px; background: linear-gradient(90deg, transparent, var(--primary), transparent); }
+.page-label { color: var(--primary); font-size: 0.75rem; letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 10px; display: block; }
+.page-title { font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 300; margin-bottom: 10px; }
+.page-description { color: var(--text-muted); font-size: 0.9rem; max-width: 400px; margin: 0 auto; }
+.content-section { padding: 20px; width: 100%; max-width: 100vw; margin: 0 auto; }
+.search-container { width: 100%; max-width: 500px; margin: 0 auto 25px; }
+.search-box { display: flex; background: var(--surface-light); border: 1px solid rgba(212,175,55,0.2); border-radius: var(--radius); padding: 3px; transition: all 0.4s ease; }
+.search-box:focus-within { border-color: var(--primary); box-shadow: 0 0 15px rgba(212,175,55,0.1); }
+.search-input { flex: 1; padding: 10px 15px; background: transparent; color: var(--text); font-size: 0.85rem; outline: none; border: none; }
+.search-btn { padding: 8px 12px; background: var(--primary); border: none; color: var(--bg); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; gap: 4px; border-radius: 2px; }
+.categories { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 25px; }
+.category-pill { padding: 6px 14px; background: transparent; border: 1px solid rgba(212,175,55,0.3); color: var(--text-muted); font-size: 0.65rem; text-transform: uppercase; cursor: pointer; transition: all 0.4s ease; position: relative; overflow: hidden; border-radius: 2px; }
+.category-pill::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: var(--primary); transition: left 0.4s ease; z-index: -1; }
+.category-pill:hover, .category-pill.active { color: var(--bg); border-color: var(--primary); }
+.category-pill:hover::before, .category-pill.active::before { left: 0; }
+.content-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; width: 100%; max-width: 600px; margin: 0 auto; padding: 0 10px; }
+.luxury-card { background: var(--surface-light); border: 1px solid rgba(212,175,55,0.1); border-radius: var(--radius); overflow: hidden; transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+.luxury-card:hover { transform: translateY(-5px); border-color: rgba(212,175,55,0.4); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+.card-image-wrapper { position: relative; overflow: hidden; aspect-ratio: 2/3; }
+.card-image { width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s ease; }
+.luxury-card:hover .card-image { transform: scale(1.05); }
+.card-image-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,10,10,0.9) 0%, transparent 60%); }
+.card-badge { position: absolute; top: 8px; right: 8px; padding: 4px 8px; background: rgba(212,175,55,0.2); border: 1px solid var(--primary); color: var(--primary); font-size: 0.55rem; text-transform: uppercase; backdrop-filter: blur(10px); z-index: 2; }
+.card-content { padding: 12px; }
+.card-category { color: var(--primary); font-size: 0.6rem; letter-spacing: 0.15em; margin-bottom: 4px; }
+.card-title { font-family: 'Cormorant Garamond', serif; font-size: 0.9rem; font-weight: 400; margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-meta { display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-size: 0.7rem; }
+.card-actions { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(212,175,55,0.1); }
+.card-btn { flex: 1; padding: 6px; background: transparent; border: 1px solid rgba(212,175,55,0.3); color: var(--text-muted); font-size: 0.6rem; text-transform: uppercase; cursor: pointer; text-align: center; border-radius: 2px; transition: all 0.3s ease; }
+.card-btn:hover, .card-btn.primary { background: var(--primary); color: var(--bg); border-color: var(--primary); }
+.player-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 2000; justify-content: center; align-items: center; backdrop-filter: blur(20px); opacity: 0; transition: opacity 0.4s ease; padding: 20px; }
+.player-modal.active { display: flex; opacity: 1; }
+.player-container { width: 100%; max-width: 800px; position: relative; transform: scale(0.9); transition: transform 0.4s ease; }
+.player-modal.active .player-container { transform: scale(1); }
+.player-close { position: absolute; top: -40px; right: 0; width: 36px; height: 36px; background: transparent; border: 1px solid rgba(212,175,55,0.3); color: var(--text); cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; }
+.player-close:hover { background: var(--primary); color: var(--bg); transform: rotate(90deg); }
+.player-frame { width: 100%; aspect-ratio: 16/9; border: 1px solid rgba(212,175,55,0.2); border-radius: var(--radius); overflow: hidden; }
+.player-frame iframe { width: 100%; height: 100%; border: none; }
+.focus-mode-btn { position: fixed; bottom: 15px; right: 15px; width: 45px; height: 45px; background: var(--surface-light); border: 1px solid rgba(212,175,55,0.3); border-radius: 50%; color: var(--primary); cursor: pointer; z-index: 998; display: flex; align-items: center; justify-content: center; }
+.focus-mode-btn:hover { background: var(--primary); color: var(--bg); transform: scale(1.1); }
+body.focus-mode .nav, body.focus-mode .categories, body.focus-mode .page-header { opacity: 0.2; pointer-events: none; }
+body.focus-mode .luxury-card { opacity: 0.6; }
+body.focus-mode .luxury-card:hover { opacity: 1; }
+.footer { padding: 30px 20px; background: var(--surface); border-top: 1px solid rgba(212,175,55,0.1); text-align: center; }
+.footer-logo { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; color: var(--primary); margin-bottom: 10px; }
+.footer-text { color: var(--text-muted); font-size: 0.75rem; }
+.loading-state, .empty-state { text-align: center; padding: 40px; color: var(--text-muted); grid-column: 1/-1; }
+.loading-spinner { width: 30px; height: 30px; border: 1px solid rgba(212,175,55,0.2); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.reveal { opacity: 0; transform: translateY(20px); transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+.reveal.active { opacity: 1; transform: translateY(0); }
+@media (max-width: 640px) { .content-grid { gap: 10px; } .nav-links { gap: 12px; } .nav-links a { font-size: 0.65rem; } .category-pill { padding: 5px 10px; font-size: 0.6rem; } }
+</style>
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-logo">◆ QUINZO </div>
+  <div class="loading-bar-container"><div class="loading-bar"></div></div>
+  <div class="loading-text">Connecting to library</div>
+</div>
+<!-- Username Registration Screen -->
+<div class="auth-screen" id="usernameScreen">
+  <div class="auth-card">
+    <div class="auth-title">✦ Enter the Library ✦</div>
+    <input type="text" id="regUsername" class="auth-input" placeholder="Choose a unique username" autocomplete="off">
+    <div id="regError" class="error-msg"></div>
+    <button class="auth-btn" onclick="registerUsername()">Begin Journey</button>
+    <button class="auth-link" onclick="showForgotScreen()">Forgot username?</button>
+  </div>
+</div>
+
+<!-- Forgot Username Screen -->
+<div class="auth-screen" id="forgotScreen" style="display: none;">
+  <div class="auth-card">
+    <div class="auth-title">✦ Recover Username ✦</div>
+    <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;">Enter a partial username to find your account</p>
+    <input type="text" id="recoverHint" class="auth-input" placeholder="Enter any part of your username">
+    <div id="recoverResult" class="error-msg"></div>
+    <button class="auth-btn" onclick="recoverUsername()">Search</button>
+    <button class="auth-link" onclick="showUsernameScreen()">← Back to Login</button>
+  </div>
+</div>
+<!-- Forgot Username Screen -->
+<div class="auth-screen" id="forgotScreen" style="display: none;">
+  <div class="auth-card">
+    <div class="auth-title">✦ Recover Username ✦</div>
+    <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;">Enter a partial username to find your account</p>
+    <input type="text" id="recoverHint" class="auth-input" placeholder="Enter any part of your username">
+    <div id="recoverResult" class="error-msg"></div>
+    <button class="auth-btn" onclick="recoverUsername()">Search</button>
+    <button class="auth-link" onclick="showUsernameScreen()">← Back to Login</button>
+  </div>
+</div>
+
+<section class="welcome-page" id="welcomePage">
+  <div class="welcome-bg"></div><div class="welcome-grid"></div>
+  <div class="floating-orb orb-1"></div><div class="floating-orb orb-2"></div>
+  <div class="welcome-content">
+    <div class="welcome-subtitle">The Art of Learning</div>
+    <h1 class="welcome-title">Elevate Your Mind</h1>
+    <p class="welcome-desc">Discover a curated collection of timeless knowledge. From classical literature to cutting-edge science, embark on a journey of intellectual excellence.</p>
+    <button class="cta-btn" onclick="enterApplication()"><span>Enter Library</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="scroll-indicator"><span class="scroll-text">Begin Journey</span><div class="scroll-line"></div></div>
+</section>
+
+<nav class="nav" id="navbar">
+  <a href="#" class="logo" onclick="showPage('home')">◆ quinzo</a>
+  <ul class="nav-links">
+    <li><a onclick="showPage('library')" id="nav-library">Library</a></li>
+    <li><a onclick="showPage('videos')" id="nav-videos">Videos</a></li>
+    <li><a onclick="showPage('collections')" id="nav-collections">Saved</a></li>
+    <li><a onclick="showPage('about')" id="nav-about">About</a></li>
+  </ul>
+</nav>
+
+<div class="pages-container" id="appContainer">
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <div class="page-header"><span class="page-label">Welcome</span><h2 class="page-title">The Reading Room</h2><p class="page-description">Begin your exploration</p></div>
+    <div class="features-section" style="padding:20px;background:linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);">
+      <div class="features-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:15px;max-width:800px;margin:0 auto;">
+        <div class="feature-card" style="background:rgba(212,175,55,0.05);border:1px solid rgba(212,175,55,0.2);padding:20px;text-align:center;"><div class="feature-icon">📚</div><div class="feature-title">Rare Collections</div><div class="feature-desc">Access exclusive manuscripts</div></div>
+        <div class="feature-card" style="background:rgba(212,175,55,0.05);border:1px solid rgba(212,175,55,0.2);padding:20px;text-align:center;"><div class="feature-icon">🎓</div><div class="feature-title">Expert Curated</div><div class="feature-desc">Selected by scholars</div></div>
+        <div class="feature-card" style="background:rgba(212,175,55,0.05);border:1px solid rgba(212,175,55,0.2);padding:20px;text-align:center;"><div class="feature-icon">✨</div><div class="feature-title">Premium Experience</div><div class="feature-desc">Immersive reading</div></div>
+      </div>
+    </div>
+    <div class="content-section">
+      <div class="search-container"><div class="search-box"><input type="text" class="search-input" id="homeSearch" placeholder="Search the collection..." onkeypress="if(event.key==='Enter')searchHome()"><button class="search-btn" onclick="searchHome()">Search</button></div></div>
+      <div class="categories"><div class="category-pill active" onclick="filterHome(this,'all')">All</div><div class="category-pill" onclick="filterHome(this,'fiction')">Fiction</div><div class="category-pill" onclick="filterHome(this,'science')">Science</div><div class="category-pill" onclick="filterHome(this,'philosophy')">Philosophy</div></div>
+      <div class="content-grid" id="homeGrid"><div class="loading-state"><div class="loading-spinner"></div><span>Loading...</span></div></div>
+    </div>
+  </div>
+  <!-- LIBRARY -->
+  <div class="page" id="page-library">
+    <div class="page-header"><span class="page-label">Knowledge Repository</span><h2 class="page-title">The Library</h2><p class="page-description">Search through thousands of works</p></div>
+    <div class="content-section">
+      <div class="search-container"><div class="search-box"><input type="text" class="search-input" id="librarySearch" placeholder="Search for wisdom..." onkeypress="if(event.key==='Enter')searchLibrary()"><button class="search-btn" onclick="searchLibrary()">Search</button></div></div>
+      <div class="categories"><div class="category-pill active" onclick="filterLibrary(this,'all')">All</div><div class="category-pill" onclick="filterLibrary(this,'fiction')">Fiction</div><div class="category-pill" onclick="filterLibrary(this,'science')">Science</div><div class="category-pill" onclick="filterLibrary(this,'philosophy')">Philosophy</div><div class="category-pill" onclick="filterLibrary(this,'history')">History</div><div class="category-pill" onclick="filterLibrary(this,'art')">Art</div></div>
+      <div class="content-grid" id="libraryGrid"><div class="loading-state"><div class="loading-spinner"></div><span>Curating...</span></div></div>
+    </div>
+  </div>
+  <!-- VIDEOS PAGE with Firebase Upload Section -->
+  <div class="page" id="page-videos">
+    <div class="page-header"><span class="page-label">Visual Learning</span><h2 class="page-title">Masterclass Theater</h2><p class="page-description">Expert-led video lessons + Community Uploads</p></div>
+      <div class="categories"><div class="category-pill active" onclick="filterVideos(this,'all')">All</div><div class="category-pill" onclick="filterVideos(this,'mathematics')">Math</div><div class="category-pill" onclick="filterVideos(this,'science')">Science</div><div class="category-pill" onclick="filterVideos(this,'history')">History</div><div class="category-pill" onclick="filterVideos(this,'literature')">Literature</div></div>
+      <div class="content-grid" id="videosGrid"><div class="loading-state"><div class="loading-spinner"></div><span>Loading from Firebase...</span></div></div>
+    </div>
+  </div>
+  <!-- COLLECTIONS -->
+  <div class="page" id="page-collections"><div class="page-header"><span class="page-label">Personal Archive</span><h2 class="page-title">Your Collections</h2><p class="page-description">Saved works for future reference</p></div><div class="content-section"><div class="content-grid" id="collectionsGrid"><div class="empty-state"><div class="empty-icon">📚</div><div>Your collection is empty</div></div></div></div></div>
+  <!-- ABOUT -->
+  <div class="page" id="page-about"><div class="page-header"><span class="page-label">Our Story</span><h2 class="page-title">About quinzo Hub Pro</h2><p class="page-description">Dedicated to knowledge</p></div><div class="about-content" style="max-width:700px;margin:0 auto;padding:20px;"><div class="stats-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:15px;"><div class="stat-item"><div class="stat-number">50K+</div><div class="stat-label">Volumes</div></div><div class="stat-item"><div class="stat-number">200+</div><div class="stat-label">Videos</div></div><div class="stat-item"><div class="stat-number">1M+</div><div class="stat-label">Readers</div></div><div class="stat-item"><div class="stat-number">24/7</div><div class="stat-label">Access</div></div></div></div></div>
+  <footer class="footer"><div class="footer-logo">◆ QUINZO Pro</div><div class="footer-text">© 2026 study Hub Pro. quetauueg Powered.</div></footer>
+</div>
+
+<div class="player-modal" id="playerModal" onclick="if(event.target.id==='playerModal')closePlayer()"><div class="player-container"><button class="player-close" onclick="closePlayer()">×</button><div class="player-frame" id="playerFrame"></div></div></div>
+<button class="focus-mode-btn" onclick="toggleFocusMode()">🎯</button>
+
+<script>
+// ========== FIREBASE CONFIGURATION ==========
+const firebaseConfig = {
+  apiKey: "AIzaSyCX4jeEZStdTbd1ti5qe7Veqasvygs5Cb8",
+  authDomain: "attendance-4e8ef.firebaseapp.com",
+  databaseURL: "https://attendance-4e8ef-default-rtdb.firebaseio.com",
+  projectId: "attendance-4e8ef",
+  storageBucket: "attendance-4e8ef.firebasestorage.app",
+  messagingSenderId: "748315312676",
+  appId: "1:748315312676:web:3b0b4f0a03f6846e518eb1",
+  measurementId: "G-22FN6LGTKC"
+};
+
+   
+// For demo purposes, we create a fallback in-memory store if Firebase fails due to invalid config.
+// But we'll try to initialize. If config is invalid, we fallback to local demo data + localStorage for uploads.
+let database = null;
+let firebaseInitialized = false;
+let useLocalFallback = false;
+
+try {
+  if (typeof firebase !== 'undefined' && firebase.initializeApp) {
+    const app = firebase.initializeApp(firebaseConfig);
+    database = firebase.database(app);
+    firebaseInitialized = true;
+    console.log("Firebase initialized successfully");
+  } else {
+    throw new Error("Firebase SDK not loaded");
+  }
+} catch(e) {
+  console.warn("Firebase init failed, using local fallback storage:", e);
+  useLocalFallback = true;
+  // Local storage key for videos
+  if (!localStorage.getItem('studyHubVideos')) {
+    const defaultVideos = [
+      { id: "dQw4w9WgXcQ", title: "The Art of Learning", category: "Literature", author: "Masterclass", rating: "4.9", videoId: "dQw4w9WgXcQ" },
+      { id: "9bZkp7q19f0", title: "Physics Fundamentals", category: "Science", author: "Khan Academy", rating: "4.8", videoId: "9bZkp7q19f0" },
+      { id: "kJQP7kiw5Fk", title: "Literary Analysis", category: "Literature", author: "CrashCourse", rating: "4.7", videoId: "kJQP7kiw5Fk" },
+      { id: "JGwWNGJdvx8", title: "Creative Writing", category: "Arts", author: "Skillshare", rating: "4.9", videoId: "JGwWNGJdvx8" }
+    ];
+    localStorage.setItem('studyHubVideos', JSON.stringify(defaultVideos));
+  }
+}
+
+// Global video array (sync from Firebase or local)
+let videoLibrary = [];
+
+// Helper: extract YouTube ID
+function extractYouTubeId(url) {
+  if (!url) return null;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const match = url.match(regExp);
+  return (match && match[2].length === 11) ? match[2] : (url.length === 11 ? url : null);
+}
+
+// Upload YouTube video to Firebase (or local fallback)
+async function uploadYouTubeVideo() {
+  const title = document.getElementById('youtubeTitle').value.trim();
+  let urlOrId = document.getElementById('youtubeUrl').value.trim();
+  const category = document.getElementById('videoCategory').value;
+  if (!title || !urlOrId) { alert("Please enter title and YouTube URL/ID"); return; }
+  const videoId = extractYouTubeId(urlOrId);
+  if (!videoId) { alert("Invalid YouTube URL or ID"); return; }
+  
+  const newVideo = {
+    id: Date.now().toString(),
+    title: title,
+    videoId: videoId,
+    category: category,
+    author: "Curator",
+    rating: "5.0",
+    timestamp: Date.now()
+  };
+  
+  if (!useLocalFallback && firebaseInitialized && database) {
+    try {
+      await database.ref('videos/' + newVideo.id).set(newVideo);
+      alert("✅ Video uploaded to Firebase!");
+      document.getElementById('youtubeTitle').value = '';
+      document.getElementById('youtubeUrl').value = '';
+      loadVideosFromFirebase();
+    } catch(err) { alert("Firebase error: " + err.message); useLocalFallback=true; saveToLocalAndRender(newVideo); }
+  } else {
+    saveToLocalAndRender(newVideo);
+  }
+}
+
+function saveToLocalAndRender(video) {
+  let localVideos = JSON.parse(localStorage.getItem('studyHubVideos') || '[]');
+  localVideos.unshift(video);
+  localStorage.setItem('studyHubVideos', localVideos);
+  alert("✅ Saved locally (Firebase not configured). Video added.");
+  loadVideosFromFirebase(); // refresh display
+}
+
+// Initialize Firebase (non-blocking)
+try {
+  const app = firebase.initializeApp(firebaseConfig);
+  database = firebase.database(app);
+  console.log("Firebase connected");
+} catch(e) { console.warn("Firebase not available, using local storage"); }
+
+// Save search to history (Firebase or local)
+async function saveSearchToHistory(searchTerm, type) {
+  if (!currentUser || !searchTerm) return;
+  const entry = { username: currentUser, term: searchTerm, type: type, timestamp: Date.now() };
+  if (database) {
+    try {
+      await database.ref(`userHistory/${currentUser}`).push(entry);
+      await database.ref(`globalSearches`).push(entry);
+    } catch(e) { saveToLocalHistory(entry); }
+  } else { saveToLocalHistory(entry); }
+}
+function saveToLocalHistory(entry) {
+  let localHistory = JSON.parse(localStorage.getItem(`history_${currentUser}`) || '[]');
+  localHistory.unshift(entry);
+  localStorage.setItem(`history_${currentUser}`, JSON.stringify(localHistory.slice(0,100)));
+  let global = JSON.parse(localStorage.getItem('globalSearches') || '[]');
+  global.unshift(entry);
+  localStorage.setItem('globalSearches', JSON.stringify(global.slice(0,200)));
+}
+
+// Username Registration - Works immediately, Firebase sync happens in background
+async function registerUsername() {
+  const username = document.getElementById('regUsername').value.trim();
+  if (!username) { showRegError("Please enter a username"); return; }
+  if (username.length < 3) { showRegError("Username must be at least 3 characters"); return; }
+  
+  // Check local storage first for quick response
+  let exists = false;
+  let localUsers = JSON.parse(localStorage.getItem('quinzoUsers') || '{}');
+  exists = Object.values(localUsers).some(u => u.toLowerCase() === username.toLowerCase());
+  
+  if (exists) { showRegError("Username already taken. Choose another."); return; }
+  
+  // Save to local storage immediately - user can proceed
+  const userId = Date.now().toString();
+  localUsers[userId] = username;
+  localStorage.setItem('quinzoUsers', JSON.stringify(localUsers));
+  currentUser = username;
+  localStorage.setItem('quinzoUser', username);
+  
+  // Try to sync to Firebase in background (non-blocking)
+  if (database) {
+    try {
+      // Also check Firebase for duplicate (just in case)
+      const snapshot = await database.ref('users').once('value');
+      const fbUsers = snapshot.val() || {};
+      const fbExists = Object.values(fbUsers).some(u => u.toLowerCase() === username.toLowerCase());
+      if (!fbExists) {
+        await database.ref('users/' + userId).set(username);
+        console.log("Username synced to Firebase");
+      } else {
+        console.warn("Username exists in Firebase but not locally - using local version");
+      }
+    } catch(e) { console.warn("Firebase sync failed, continuing with local"); }
+  }
+  
+  // Show welcome page and proceed
+  document.getElementById('usernameScreen').style.display = 'none';
+  document.getElementById('welcomePage').style.display = 'flex';
+}
+
+function showRegError(msg) { const el = document.getElementById('regError'); el.innerText = msg; setTimeout(()=>{ el.innerText = ''; }, 3000); }
+
+// Recover username from both Firebase and local
+async function recoverUsername() {
+  const hint = document.getElementById('recoverHint').value.trim().toLowerCase();
+  if (!hint) { document.getElementById('recoverResult').innerText = "Please enter a hint"; return; }
+  let matches = [];
+  let localUsers = JSON.parse(localStorage.getItem('quinzoUsers') || '{}');
+  matches = Object.values(localUsers).filter(u => u.toLowerCase().includes(hint));
+  
+  if (database && matches.length === 0) {
+    try {
+      const snapshot = await database.ref('users').once('value');
+      const fbUsers = snapshot.val() || {};
+      matches = Object.values(fbUsers).filter(u => u.toLowerCase().includes(hint));
+      if (matches.length) {
+        // Cache to local
+        for (let uname of matches) {
+          let exists = Object.values(localUsers).some(u => u === uname);
+          if (!exists) localUsers[Date.now()] = uname;
+        }
+        localStorage.setItem('quinzoUsers', JSON.stringify(localUsers));
+      }
+    } catch(e) {}
+  }
+  
+  if (matches.length) { document.getElementById('recoverResult').innerHTML = `<span style="color:var(--success)">✨ Found: ${matches.join(', ')}</span>`; }
+  else { document.getElementById('recoverResult').innerHTML = "No matching usernames found."; }
+}
+
+function showForgotScreen() { document.getElementById('usernameScreen').style.display='none'; document.getElementById('forgotScreen').style.display='flex'; }
+function showUsernameScreen() { document.getElementById('forgotScreen').style.display='none'; document.getElementById('usernameScreen').style.display='flex'; }
+function enterApplication() { 
+  document.getElementById('welcomePage').style.display = 'none';
+  document.getElementById('appContainer').classList.add('active');
+  document.getElementById('navbar').classList.add('visible');
+  document.getElementById('userGreeting').innerText = `Welcome, ${currentUser}`;
+  searchHome();
+  searchLibrary();
+  loadVideos();
+  loadUsersAndSearches();
+  loadUserHistory();
+  renderCollections();
+}
+function logout() { 
+  localStorage.removeItem('quinzoUser');
+  currentUser = null;
+  document.getElementById('appContainer').classList.remove('active');
+  document.getElementById('navbar').classList.remove('visible');
+  document.getElementById('usernameScreen').style.display = 'flex';
+  document.getElementById('welcomePage').style.display = 'none';
+}
+
+// Load videos from Firebase or local
+async function loadVideosFromFirebase() {
+  if (!useLocalFallback && firebaseInitialized && database) {
+    try {
+      const snapshot = await database.ref('videos').once('value');
+      const data = snapshot.val();
+      if (data) {
+        videoLibrary = Object.values(data).sort((a,b)=> (b.timestamp||0) - (a.timestamp||0));
+      } else { videoLibrary = []; }
+      renderVideoGrid(videoLibrary);
+    } catch(e) { console.error(e); fallbackLoadLocalVideos(); }
+  } else {
+    fallbackLoadLocalVideos();
+  }
+}
+
+function fallbackLoadLocalVideos() {
+  const stored = localStorage.getItem('studyHubVideos');
+  if (stored) videoLibrary = JSON.parse(stored);
+  else videoLibrary = [];
+  renderVideoGrid(videoLibrary);
+}
+
+function renderVideoGrid(videos, categoryFilter = 'all', searchQuery = '') {
+  const grid = document.getElementById('videosGrid');
+  let filtered = videos;
+  if (categoryFilter !== 'all') filtered = filtered.filter(v => v.category.toLowerCase() === categoryFilter.toLowerCase());
+  if (searchQuery) filtered = filtered.filter(v => v.title.toLowerCase().includes(searchQuery.toLowerCase()) || (v.author && v.author.toLowerCase().includes(searchQuery.toLowerCase())));
+  
+  grid.innerHTML = '';
+  if (!filtered.length) { grid.innerHTML = '<div class="empty-state"><div class="empty-icon">🎬</div><div>No videos found. Upload one!</div></div>'; return; }
+  
+  filtered.forEach((video, idx) => {
+    const vidId = video.videoId || video.id;
+    const card = document.createElement('div');
+    card.className = 'luxury-card reveal';
+    card.onclick = () => openPlayer(vidId);
+    card.innerHTML = `
+      <div class="card-image-wrapper" style="aspect-ratio:16/9;">
+        <img class="card-image" src="https://img.youtube.com/vi/${vidId}/maxresdefault.jpg" alt="${video.title}" loading="lazy" onerror="this.src='https://via.placeholder.com/480x270/1a1a1a/d4af37?text=Video'">
+        <div class="card-image-overlay"></div>
+        <div class="card-badge">▶ Watch</div>
+      </div>
+      <div class="card-content">
+        <div class="card-category">${video.category || 'Education'}</div>
+        <h3 class="card-title">${video.title}</h3>
+        <div class="card-meta"><span class="card-author">${video.author || 'Community'}</span><span class="card-rating">★ ${video.rating || '4.8'}</span></div>
+        <div class="card-actions"><button class="card-btn primary">Watch</button><button class="card-btn" onclick="event.stopPropagation(); toggleSaveVideo(this, '${vidId}', '${video.title.replace(/'/g, "\\'")}', '${video.category}')">Save</button></div>
+      </div>
+    `;
+    grid.appendChild(card);
+    observer.observe(card);
+  });
+}
+
+// Search & filter functions
+let currentVideoCategory = 'all';
+let currentVideoSearch = '';
+function searchVideos() { currentVideoSearch = document.getElementById('videoSearch')?.value.trim() || ''; renderVideoGrid(videoLibrary, currentVideoCategory, currentVideoSearch); }
+function filterVideos(element, category) { document.querySelectorAll('#page-videos .category-pill').forEach(p => p.classList.remove('active')); element.classList.add('active'); currentVideoCategory = category; searchVideos(); }
+
+// Book functions (Gutendex)
+let savedCollection = JSON.parse(localStorage.getItem('studyHubCollection')) || [];
+async function searchHome(category='all') { await genericBookSearch('homeSearch', 'homeGrid', category); }
+async function searchLibrary(category='all') { await genericBookSearch('librarySearch', 'libraryGrid', category); }
+async function genericBookSearch(inputId, gridId, category) {
+  const query = document.getElementById(inputId)?.value.trim() || 'classic';
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = '<div class="loading-state"><div class="loading-spinner"></div><span>Loading...</span></div>';
+  try {
+    const searchTerm = category === 'all' ? query : `${query} ${category}`;
+    const res = await fetch(`https://gutendex.com/books/?search=${encodeURIComponent(searchTerm)}`);
+    const data = await res.json();
+    grid.innerHTML = '';
+    if (!data.results?.length) { grid.innerHTML = '<div class="empty-state"><div>No treasures found</div></div>'; return; }
+    const limit = gridId === 'homeGrid' ? 4 : 6;
+    data.results.slice(0, limit).forEach(book => {
+      const cover = book.formats["image/jpeg"] || `https://via.placeholder.com/300x450/1a1a1a/d4af37?text=${encodeURIComponent(book.title.substring(0,20))}`;
+      const readLink = book.formats["text/html"] || book.formats["text/plain"];
+      const isSaved = savedCollection.some(i => i.id === book.id);
+      const card = createBookCard(book, cover, readLink, isSaved);
+      grid.appendChild(card);
+    });
+  } catch(e) { grid.innerHTML = '<div class="empty-state"><div>Error loading library</div></div>'; }
+}
+function createBookCard(book, cover, readLink, isSaved) {
+  const card = document.createElement('div'); card.className = 'luxury-card reveal';
+  card.innerHTML = `
+    <div class="card-image-wrapper"><img class="card-image" src="${cover}" loading="lazy" onerror="this.src='https://via.placeholder.com/300x450/1a1a1a/d4af37?text=No+Cover'"><div class="card-image-overlay"></div><div class="card-badge">${book.bookshelves[0]?.replace('Browsing: ','') || 'Classic'}</div></div>
+    <div class="card-content"><div class="card-category">Literature</div><h3 class="card-title">${book.title}</h3><div class="card-meta"><span class="card-author">By ${book.authors[0]?.name || 'Unknown'}</span><span class="card-rating">★ ${(Math.random()*2+3).toFixed(1)}</span></div>
+    <div class="card-actions">${readLink ? `<a href="${readLink}" target="_blank" class="card-btn primary">Read</a>` : '<button class="card-btn primary" disabled>Preview</button>'}<button class="card-btn" onclick="toggleSave(this, ${book.id}, '${book.title.replace(/'/g, "\\'")}', '${cover}')">${isSaved ? '✓ Saved' : 'Save'}</button></div></div>`;
+  observer.observe(card); return card;
+}
+function toggleSave(btn, id, title, cover) { event.preventDefault(); const idx = savedCollection.findIndex(i => i.id === id); if(idx > -1) { savedCollection.splice(idx,1); btn.textContent='Save'; } else { savedCollection.push({id, title, cover, type:'book'}); btn.textContent='✓ Saved'; } localStorage.setItem('studyHubCollection', JSON.stringify(savedCollection)); }
+function toggleSaveVideo(btn, vidId, title, category) { event.stopPropagation(); const idx = savedCollection.findIndex(i => i.id === vidId); if(idx > -1) { savedCollection.splice(idx,1); btn.textContent='Save'; } else { savedCollection.push({id:vidId, title, type:'video', category}); btn.textContent='✓ Saved'; } localStorage.setItem('studyHubCollection', JSON.stringify(savedCollection)); }
+function renderCollections() { const grid = document.getElementById('collectionsGrid'); if(!savedCollection.length) { grid.innerHTML='<div class="empty-state"><div>Your collection is empty</div></div>'; return; } grid.innerHTML=''; savedCollection.forEach(item => { const card=document.createElement('div'); card.className='luxury-card reveal'; if(item.type==='book'){ card.innerHTML=`<div class="card-image-wrapper"><img class="card-image" src="${item.cover}"><div class="card-image-overlay"></div><div class="card-badge">Book</div></div><div class="card-content"><div class="card-category">Saved</div><h3 class="card-title">${item.title}</h3><div class="card-actions"><button class="card-btn primary" onclick="showPage('library')">Read</button><button class="card-btn" onclick="removeFromCollection('${item.id}')">Remove</button></div></div>`; } else { card.innerHTML=`<div class="card-image-wrapper" style="aspect-ratio:16/9;"><img class="card-image" src="https://img.youtube.com/vi/${item.id}/maxresdefault.jpg"><div class="card-image-overlay"></div><div class="card-badge">Video</div></div><div class="card-content"><div class="card-category">${item.category}</div><h3 class="card-title">${item.title}</h3><div class="card-actions"><button class="card-btn primary" onclick="openPlayer('${item.id}')">Watch</button><button class="card-btn" onclick="removeFromCollection('${item.id}')">Remove</button></div></div>`; } grid.appendChild(card); observer.observe(card); }); }
+function removeFromCollection(id) { savedCollection = savedCollection.filter(i => i.id != id); localStorage.setItem('studyHubCollection', JSON.stringify(savedCollection)); renderCollections(); }
+function openPlayer(videoId) { document.getElementById('playerFrame').innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0" allowfullscreen></iframe>`; document.getElementById('playerModal').classList.add('active'); document.body.style.overflow='hidden'; }
+function closePlayer() { document.getElementById('playerFrame').innerHTML=''; document.getElementById('playerModal').classList.remove('active'); document.body.style.overflow=''; }
+function toggleFocusMode() { document.body.classList.toggle('focus-mode'); }
+function filterHome(el,category){ document.querySelectorAll('#page-home .category-pill').forEach(p=>p.classList.remove('active')); el.classList.add('active'); searchHome(category); }
+function filterLibrary(el,category){ document.querySelectorAll('#page-library .category-pill').forEach(p=>p.classList.remove('active')); el.classList.add('active'); searchLibrary(category); }
+function showPage(pageName) { document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.getElementById(`page-${pageName}`).classList.add('active'); document.querySelectorAll('.nav-links a').forEach(l=>l.classList.remove('active')); document.getElementById(`nav-${pageName}`)?.classList.add('active'); if(pageName==='collections') renderCollections(); if(pageName==='videos') loadVideosFromFirebase(); window.scrollTo({top:0}); }
+window.addEventListener('scroll',()=>{ const nav=document.getElementById('navbar'); if(window.scrollY>50) nav.classList.add('scrolled'); else nav.classList.remove('scrolled'); });
+const observer = new IntersectionObserver((entries)=>{ entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('active'); }); }, {threshold:0.1});
+function enterApplication() { document.getElementById('welcomePage').style.opacity='0'; setTimeout(()=>{ document.getElementById('welcomePage').style.display='none'; document.getElementById('appContainer').classList.add('active'); document.getElementById('navbar').classList.add('visible'); searchHome(); searchLibrary(); loadVideosFromFirebase(); },800); }
+setTimeout(()=>{ document.getElementById('loadingScreen').classList.add('hidden'); },2500);
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+</script>
+</body>
+</html>
